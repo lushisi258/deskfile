@@ -9,7 +9,6 @@ const state = vi.hoisted(() => ({
     _tag: "Success",
     value: { relativeUrl: "/api/assets/t/a.zip" },
   })),
-  download: vi.fn(async () => {}),
 }));
 
 vi.mock("gt-react", async (importOriginal) => {
@@ -24,16 +23,30 @@ vi.mock(import("~/state/session"), async (original) => ({
   readPreparedConnection: () => ({ httpBaseUrl: "https://host.example/" }) as never,
 }));
 vi.mock("~/state/use-atom-query-runner", () => ({ useAtomQueryRunner: () => state.createUrl }));
-vi.mock("../media/mediaContent", () => ({ downloadMedia: state.download }));
 
 const environmentId = EnvironmentId.make("env");
 
 it("saves the host file through an attachment asset URL, and only with file access", async () => {
   const downloaded = Promise.withResolvers<void>();
-  state.download.mockImplementationOnce(async () => downloaded.resolve());
-  useFileDownload(environmentId)!("/repo", Promise.resolve("/repo/dist/a.zip"));
+  const pick = Promise.withResolvers<string | null>();
+  const bridge = {
+    pickFileSaveTarget: vi.fn(() => pick.promise),
+    saveFileToTarget: vi.fn(async () => downloaded.resolve()),
+  };
+  vi.stubGlobal("window", { desktopBridge: bridge });
+  vi.stubGlobal("navigator", { platform: "Win32" });
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const resolvePath = vi.fn(async () => "/repo/dist/a.zip");
+
+  useFileDownload(environmentId)!("/repo", "a.zip", resolvePath);
+  expect(bridge.pickFileSaveTarget).toHaveBeenCalledWith("a.zip");
+  expect(resolvePath).not.toHaveBeenCalled();
+  expect(state.createUrl).not.toHaveBeenCalled();
+  pick.resolve("destination");
   await downloaded.promise;
-  expect(state.download).toHaveBeenCalledWith("https://host.example/api/assets/t/a.zip", "a.zip");
+  expect(bridge.saveFileToTarget).toHaveBeenCalledWith("destination", {
+    url: "https://host.example/api/assets/t/a.zip",
+  });
   expect(state.createUrl).toHaveBeenCalledWith({
     environmentId,
     input: {

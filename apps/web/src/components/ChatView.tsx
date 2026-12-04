@@ -72,6 +72,7 @@ import { useChatShortcuts } from "./chat/useChatShortcuts";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
+import { saveAssetFile } from "./files/saveAssetFile";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
 import * as Schema from "effect/Schema";
 import {
@@ -1770,16 +1771,17 @@ export default function ChatView(props: ChatViewProps) {
     }
 
     try {
-      const url = await resolveFileAttachmentUrl({
-        attachment,
-        environmentId,
-        httpBaseUrl: connection.httpBaseUrl,
-        createAssetUrl: createAttachmentAssetUrl,
-      });
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = attachment.name;
-      anchor.click();
+      await saveAssetFile(
+        attachment.name,
+        () =>
+          resolveFileAttachmentUrl({
+            attachment,
+            environmentId,
+            httpBaseUrl: connection.httpBaseUrl,
+            createAssetUrl: createAttachmentAssetUrl,
+          }),
+        "link",
+      );
     } catch (error) {
       toastManager.add({
         type: "error",

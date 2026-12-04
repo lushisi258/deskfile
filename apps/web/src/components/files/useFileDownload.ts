@@ -9,7 +9,7 @@ import { assetEnvironment } from "~/state/assets";
 import { readPreparedConnection, useEnvironmentScope } from "~/state/session";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
-import { downloadMedia } from "../media/mediaContent";
+import { saveAssetFile } from "./saveAssetFile";
 import { toastManager } from "../ui/toast";
 
 export function useFileDownload(environmentId: EnvironmentId | null) {
@@ -20,9 +20,9 @@ export function useFileDownload(environmentId: EnvironmentId | null) {
     refresh: true,
   });
   if (!canReadFiles || environmentId === null) return null;
-  return (cwd: string, filePath: string | Promise<string>) =>
-    void (async () => {
-      const path = await filePath;
+  return (cwd: string, filePath: string, resolvePath?: () => Promise<string>) =>
+    void saveAssetFile(filePath, async () => {
+      const path = resolvePath ? await resolvePath() : filePath;
       const httpBaseUrl = readPreparedConnection(environmentId)?.httpBaseUrl;
       if (!httpBaseUrl) throw new Error(gt`Reconnect to the environment and try again.`);
       const result = await createUrl({
@@ -32,8 +32,8 @@ export function useFileDownload(environmentId: EnvironmentId | null) {
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       const url = resolveAssetUrl(httpBaseUrl, result.value.relativeUrl);
       if (!url) throw new Error(gt`The file could not be loaded. Try again.`);
-      await downloadMedia(url, path.split(/[\\/]/).at(-1) || path);
-    })().catch((cause: unknown) =>
+      return url;
+    }).catch((cause: unknown) =>
       toastManager.add({
         type: "error",
         title: gt`Could not download file`,

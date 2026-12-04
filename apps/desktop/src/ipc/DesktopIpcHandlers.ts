@@ -1,3 +1,4 @@
+import { discardFileSaveTarget, pickFileSaveTarget, saveFileToTarget } from "./methods/fileSave.ts";
 import { startFileDrag } from "./methods/fileDrag.ts";
 import * as Effect from "effect/Effect";
 
@@ -166,6 +167,9 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(showContextMenu);
   yield* ipc.handle(openExternal);
   yield* ipc.handle(readMedia);
+  yield* ipc.handle(pickFileSaveTarget);
+  yield* ipc.handle(saveFileToTarget);
+  yield* ipc.handle(discardFileSaveTarget);
   yield* ipc.handle(receiveProviderAuthCallback);
   yield* ipc.handle(cancelProviderAuthCallback);
   yield* ipc.handle(openSystemSettings);

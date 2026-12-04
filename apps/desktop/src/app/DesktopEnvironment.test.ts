@@ -47,6 +47,9 @@ describe("DesktopEnvironment", () => {
         resourcesPath: "/install/resources",
       });
 
+      assert.equal(environment.baseDir, "/Users/alice/.deskfile");
+      assert.equal(environment.appDataDirectory, "/Users/alice/AppData/Roaming/Deskfile");
+      assert.equal(environment.appUserModelId, "io.deskfile.desktop");
       assert.equal(environment.appRoot, "/install/resources/app.asar");
       assert.equal(environment.serverRoot, "/install/resources/server.asar");
       assert.equal(

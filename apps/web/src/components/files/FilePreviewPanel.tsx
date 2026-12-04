@@ -85,6 +85,7 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { buildFileReviewComment, type ReviewCommentContext } from "~/reviewCommentContext";
 import { assetEnvironment } from "~/state/assets";
+import { saveAssetFile } from "./saveAssetFile";
 import { useFileDownload } from "./useFileDownload";
 import { usePreviewAvailable } from "~/browser/previewRuntime";
 import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "~/state/environments";
@@ -374,7 +375,11 @@ export function WorkspaceBrowserPreview(props: {
       pdfActions={
         <WorkspacePdfSaveAction
           environmentId={props.environmentId}
-          resource={resource}
+          resource={workspaceDownloadResource(
+            props.threadRef,
+            props.absolutePath,
+            props.draft ? props.workspaceRoot : null,
+          )}
           name={props.title}
         />
       }
@@ -396,19 +401,7 @@ function WorkspacePdfSaveAction(props: {
       disabled={saving}
       onPress={() => {
         setSaving(true);
-        void (async () => {
-          const url = await refreshAssetUrl();
-          if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
-          const response = await fetch(url);
-          if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
-          // Blob downloads keep desktop's custom app scheme from navigating to an external browser.
-          const downloadUrl = URL.createObjectURL(await response.blob());
-          setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
-          const anchor = document.createElement("a");
-          anchor.href = downloadUrl;
-          anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
-          anchor.click();
-        })()
+        void saveAssetFile(props.name, refreshAssetUrl)
           .catch((cause: unknown) =>
             toastManager.add({
               type: "error",
@@ -2034,7 +2027,7 @@ function FilePreviewPanelContent({
 }
 
 // A draft has no thread yet, so its download is scoped to the draft's workspace instead.
-function largeFileResource(
+function workspaceDownloadResource(
   threadRef: ScopedThreadRef,
   absolutePath: string,
   draftCwd: string | null,
@@ -2073,7 +2066,7 @@ function LargeFileActions(props: {
   const [saving, setSaving] = useState(false);
   const refreshAssetUrl = useAssetUrlRefresh(
     props.environmentId,
-    largeFileResource(props.threadRef, props.absolutePath, props.draftCwd),
+    workspaceDownloadResource(props.threadRef, props.absolutePath, props.draftCwd),
   );
   const showError = (cause: unknown) => {
     toastManager.add({
@@ -2102,18 +2095,7 @@ function LargeFileActions(props: {
         disabled={saving}
         onPress={() => {
           setSaving(true);
-          void (async () => {
-            const url = await refreshAssetUrl();
-            if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
-            const downloadUrl = URL.createObjectURL(await response.blob());
-            setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
-            const anchor = document.createElement("a");
-            anchor.href = downloadUrl;
-            anchor.download = props.name.split(/[\\/]/).at(-1) || props.name;
-            anchor.click();
-          })()
+          void saveAssetFile(props.name, refreshAssetUrl)
             .catch(showError)
             .finally(() => setSaving(false));
         }}
@@ -2145,7 +2127,7 @@ export function WorkspaceLargeTextPreview(props: {
   revealRequestId: number;
   wordWrap: boolean;
 }) {
-  const resource = largeFileResource(props.threadRef, props.absolutePath, props.draftCwd);
+  const resource = workspaceDownloadResource(props.threadRef, props.absolutePath, props.draftCwd);
   const gt = useGT();
   const [revision, setRevision] = useState(0);
   const showError = (cause: unknown) => {

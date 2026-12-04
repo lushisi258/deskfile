@@ -266,6 +266,11 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.CANCEL_PROVIDER_AUTH_CALLBACK_CHANNEL, url),
   startFileDrag: (input) => ipcRenderer.invoke(IpcChannels.START_FILE_DRAG_CHANNEL, input),
   openExternal: (url: string) => ipcRenderer.invoke(IpcChannels.OPEN_EXTERNAL_CHANNEL, url),
+  pickFileSaveTarget: (name) => ipcRenderer.invoke(IpcChannels.PICK_FILE_SAVE_TARGET_CHANNEL, name),
+  saveFileToTarget: (target, source) =>
+    ipcRenderer.invoke(IpcChannels.SAVE_FILE_TO_TARGET_CHANNEL, { target, source }),
+  discardFileSaveTarget: (target) =>
+    ipcRenderer.invoke(IpcChannels.DISCARD_FILE_SAVE_TARGET_CHANNEL, target),
   readMedia: (url: string) => ipcRenderer.invoke(IpcChannels.READ_MEDIA_CHANNEL, url),
   checkSystemPermission: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.CHECK_SYSTEM_PERMISSION_CHANNEL, pane),

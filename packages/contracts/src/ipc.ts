@@ -1097,6 +1097,12 @@ export const DesktopPreviewRecordingSaveInputSchema = Schema.Struct({
   data: Schema.Uint8Array,
 });
 
+export const DesktopFileSaveSource = Schema.Union([
+  Schema.Struct({ url: Schema.String }),
+  Schema.Struct({ data: Schema.Uint8Array }),
+]);
+export type DesktopFileSaveSource = typeof DesktopFileSaveSource.Type;
+
 export const DesktopMediaReadSchema = Schema.Struct({
   status: Schema.Number,
   mimeType: Schema.String,
@@ -1225,6 +1231,10 @@ export interface DesktopBridge {
   openExternal: (url: string) => Promise<boolean>;
   /** Reads http(s) media in the main process, outside renderer CORS and CSP; null on network failure. */
   readMedia: (url: string) => Promise<DesktopMediaRead | null>;
+  /** Returns a single-use save target owned by this window, or null if the dialog was canceled. */
+  pickFileSaveTarget: (name: string) => Promise<string | null>;
+  saveFileToTarget: (target: string, source: DesktopFileSaveSource) => Promise<void>;
+  discardFileSaveTarget: (target: string) => Promise<void>;
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;

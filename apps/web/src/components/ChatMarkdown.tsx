@@ -1101,7 +1101,8 @@ function useChatMarkdownState(
             ? () =>
                 downloadFile(
                   cwd,
-                  resolveHostPath().then(({ absolutePath }) => absolutePath),
+                  fileLinkMeta.basename,
+                  async () => (await resolveHostPath()).absolutePath,
                 )
             : undefined
         }
