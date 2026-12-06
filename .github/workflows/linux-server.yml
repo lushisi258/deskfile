@@ -1,0 +1,53 @@
+name: Linux server release
+on:
+  push:
+    branches: [linux-server]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-server-release
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: pingdotgg/t3code
+      VERSION: 0.1.14
+      SHA256: fa7dac81fc43fe23a0fca9aff1dfbbd3aee1c34de8081a5c3055246153ced0d2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Verify source and upstream Linux package
+        run: |
+          git fetch --depth=1 "https://github.com/$UPSTREAM.git" "refs/tags/v$VERSION"
+          git diff --exit-code FETCH_HEAD HEAD -- . ':(exclude).github/workflows/linux-server.yml'
+          archive="t3-$VERSION-linux-x64.tar.gz"
+          gh release download "v$VERSION" -R "$UPSTREAM" -p "$archive"
+          echo "$SHA256  $archive" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          mkdir package
+          tar -xzf "$archive" -C package --strip-components=1
+          test -s package/client/index.html
+          package/t3 --version | grep -Fw "$VERSION"
+          T3CODE_TELEMETRY_ENABLED=false package/t3 serve --base-dir "$RUNNER_TEMP/smoke" --host 127.0.0.1 --port 18763 > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 --max-time 3 http://127.0.0.1:18763/ -o index.html
+          grep -qi '<html' index.html
+      - name: Publish verified package
+        run: |
+          tag="linux-server-v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" -p "t3-$VERSION-linux-x64.tar.gz" -D previous
+            (cd previous && sha256sum -c ../SHA256SUMS)
+          else
+            gh release create "$tag" "t3-$VERSION-linux-x64.tar.gz" SHA256SUMS \
+              --target "$GITHUB_SHA" --latest=false --title "T3 Linux server $VERSION (x64)" \
+              --notes "Verified Linux x64 package from https://github.com/$UPSTREAM/releases/tag/v$VERSION."
+          fi
