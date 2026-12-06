@@ -34,7 +34,7 @@ jobs:
           mkdir package
           tar -xzf "$archive" -C package --strip-components=1
           test -s package/client/index.html
-          package/t3 --version | grep -Fw "$VERSION"
+          test "$(package/t3 --version)" = "t3 v$VERSION"
           T3CODE_TELEMETRY_ENABLED=false package/t3 serve --base-dir "$RUNNER_TEMP/smoke" --host 127.0.0.1 --port 18763 > "$RUNNER_TEMP/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
