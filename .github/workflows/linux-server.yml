@@ -11,7 +11,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  agy-limits:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=t3... --filter=@t3tools/scripts...
+      - name: Test Antigravity usage limits
+        working-directory: apps/server
+        run: vp test run src/provider/antigravityUsageLimits.test.ts
+
   verify-and-publish:
+    needs: agy-limits
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -19,8 +32,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       UPSTREAM: pingdotgg/t3code
-      VERSION: 0.1.14
-      SHA256: fa7dac81fc43fe23a0fca9aff1dfbbd3aee1c34de8081a5c3055246153ced0d2
+      VERSION: 0.1.15
+      SHA256: ea80913cdfb6c823614cac110dc86b32dc7a9fb3369cedacea029ef08414e7a4
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Verify source and upstream Linux package
