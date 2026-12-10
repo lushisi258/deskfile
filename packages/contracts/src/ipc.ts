@@ -1235,6 +1235,8 @@ export interface DesktopBridge {
   pickFileSaveTarget: (name: string) => Promise<string | null>;
   saveFileToTarget: (target: string, source: DesktopFileSaveSource) => Promise<void>;
   discardFileSaveTarget: (target: string) => Promise<void>;
+  /** Writes a PNG from the main process; the renderer's clipboard rejects writes while the window is unfocused. */
+  writeClipboardPng: (png: Uint8Array) => Promise<void>;
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;

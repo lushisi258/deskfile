@@ -10,6 +10,7 @@ export const PICK_FILE_SAVE_TARGET_CHANNEL = "desktop:pick-file-save-target";
 export const SAVE_FILE_TO_TARGET_CHANNEL = "desktop:save-file-to-target";
 export const DISCARD_FILE_SAVE_TARGET_CHANNEL = "desktop:discard-file-save-target";
 export const READ_MEDIA_CHANNEL = "desktop:read-media";
+export const WRITE_CLIPBOARD_PNG_CHANNEL = "desktop:write-clipboard-png";
 export const OPEN_SYSTEM_SETTINGS_CHANNEL = "desktop:open-system-settings";
 export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
 export const MENU_ACTION_CHANNEL = "desktop:menu-action";
